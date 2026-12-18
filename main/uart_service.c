@@ -81,14 +81,10 @@ void SE_UART_Start(void)
     /*tx_queue = xQueueCreate(TX_QUEUE_DEPTH, ... );
     rx_queue = xQueueCreate(RX_QUEUE_DEPTH, ...);*/ 
 
-    tx_queue = NULL;
-    rx_queue = NULL;
+    tx_queue = xQueueCreate(TX_QUEUE_DEPTH, sizeof(frame_t));
+    rx_queue = xQueueCreate(RX_QUEUE_DEPTH, sizeof(frame_t));
 
-
-    /**rx_event.rx_event = xSemaphoreCreateBinary(); */
-
-
-    rx_channel.rx_event = NULL;
+    rx_channel.rx_event = xSemaphoreCreateBinary();
     if (!tx_queue || !rx_queue || !rx_channel.rx_event) {
         ESP_LOGE(TAG, "Could not allocate queues or RX semaphore");
         abort();
@@ -106,9 +102,8 @@ void SE_UART_Start(void)
      to detect if creation has worked. 
      */
 
-
-
-    BaseType_t rx_created = pdFAIL;
+    BaseType_t rx_created = xTaskCreatePinnedToCore(Sa_UART_RxTask, "uart_rx", UART_RX_STACK_BYTES, &rx_args,
+                               UART_RX_PRIORITY, NULL, UART_RX_CORE);
     if (rx_created != pdPASS) {
         ESP_LOGE(TAG, "Could not create RX task");
         abort();
