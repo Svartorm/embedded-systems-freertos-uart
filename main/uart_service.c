@@ -81,14 +81,10 @@ void SE_UART_Start(void)
     /*tx_queue = xQueueCreate(TX_QUEUE_DEPTH, ... );
     rx_queue = xQueueCreate(RX_QUEUE_DEPTH, ...);*/ 
 
-    tx_queue = NULL;
-    rx_queue = NULL;
+    tx_queue = xQueueCreate(TX_QUEUE_DEPTH, sizeof(frame_t));
+    rx_queue = xQueueCreate(RX_QUEUE_DEPTH, sizeof(frame_t));
 
-
-    /**rx_event.rx_event = xSemaphoreCreateBinary(); */
-
-
-    rx_channel.rx_event = NULL;
+    rx_channel.rx_event = xSemaphoreCreateBinary();
     if (!tx_queue || !rx_queue || !rx_channel.rx_event) {
         ESP_LOGE(TAG, "Could not allocate queues or RX semaphore");
         abort();
@@ -106,9 +102,8 @@ void SE_UART_Start(void)
      to detect if creation has worked. 
      */
 
-
-
-    BaseType_t rx_created = pdFAIL;
+    BaseType_t rx_created = xTaskCreatePinnedToCore(Sa_UART_RxTask, "uart_rx", UART_RX_STACK_BYTES, &rx_args,
+                               UART_RX_PRIORITY, NULL, UART_RX_CORE);
     if (rx_created != pdPASS) {
         ESP_LOGE(TAG, "Could not create RX task");
         abort();
@@ -133,18 +128,16 @@ void SE_UART_CreateTxAndApplicationTasks(void)
     BaseType_t tx_created = pdFAIL;
     BaseType_t app_created = pdFAIL;
 
-     /** TODO 1   BaseType_t tx_created = xTaskCreatePinnedToCore(Sa_UART_TxTask, "uart_tx", UART_TX_STACK_BYTES,
+    tx_created = xTaskCreatePinnedToCore(Sa_UART_TxTask, "uart_tx", UART_TX_STACK_BYTES,
                                                    &tx_args, UART_TX_PRIORITY, NULL, UART_TX_CORE);
-     */
                          
-                                                   
-
     if (tx_created == pdPASS) {
         app_created = pdFAIL;
     }
 
-    /** TODO 2  app_created = xTaskCreatePinnedToCore(Sa_Application_Task, "application", APP_STACK_BYTES, NULL,
-                               APP_PRIORITY, NULL, APP_CORE) != pdPASS) */
+    app_created = xTaskCreatePinnedToCore(Sa_Application_Task, "application", APP_STACK_BYTES, NULL,
+                               APP_PRIORITY, NULL, APP_CORE) != pdPASS);
+    
     if (tx_created != pdPASS || app_created != pdPASS) {
         ESP_LOGE(TAG, "Could not create TX or application task");
         abort();
