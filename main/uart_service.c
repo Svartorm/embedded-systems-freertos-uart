@@ -132,7 +132,7 @@ void SE_UART_CreateTxAndApplicationTasks(void)
                                             &tx_args, UART_TX_PRIORITY, NULL, 
                                             UART_TX_CORE);
                          
-    if (tx_created == pdPASS) {
+    if (tx_created != pdPASS) {
         ESP_LOGE(TAG, "Could not create TX task");
         abort();
     }
@@ -142,7 +142,7 @@ void SE_UART_CreateTxAndApplicationTasks(void)
                                             APP_PRIORITY, NULL, 
                                             APP_CORE);
     
-    if (tx_created != pdPASS || app_created != pdPASS) {
+    if (app_created != pdPASS) {
         ESP_LOGE(TAG, "Could not create TX or application task");
         abort();
     }
