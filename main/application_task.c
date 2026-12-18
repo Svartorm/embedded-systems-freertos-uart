@@ -8,6 +8,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "uart_service.h"
+#include "esp_timer.h"
 
 
 /**
@@ -35,6 +36,9 @@ static unit_role_t Si_Application_DetectRole(void)
 static void Si_Application_Client(void)
 {
     uint16_t sequence = 1;
+    uint32_t t0;
+    uint32_t t1;
+    uint32_t timing;
 
     for (;;) {
 
@@ -45,11 +49,14 @@ static void Si_Application_Client(void)
             .payload = {0x42}
         };
 
+        // TO
+        t0 = esp_timer_get_time();
         bool sent = SE_UART_Send(&data, 0);
 
         if (sent) {
 
-            ESP_LOGI("UNIT A", "TX DATA seq=%u", sequence);
+            // ESP_LOGI("UNIT A", "TX DATA seq=%u", sequence);
+            
 
             frame_t response;
 
@@ -65,6 +72,16 @@ static void Si_Application_Client(void)
                 response.length == 0;
 
             if (valid_ack) {
+                // T1 
+                t1 = esp_timer_get_time();
+
+                // t1 - t0 
+                timing = t1 - t0;
+                // Log 
+                ESP_LOGI("UNIT A", "Timing = %d µs", timing);
+                ESP_LOGI("UNIT A", "T0 = %d", t0);
+                ESP_LOGI("UNIT A", "T1 = %d", t1);
+
                 ESP_LOGI("UNIT A", "RX ACK seq=%u", sequence);
             } else {
                 ESP_LOGW("UNIT A", "ACK missing or invalid: seq=%u",
