@@ -196,24 +196,11 @@ esp_err_t SE_UART2_StartRx(uart_rx_channel_t *channel)
  *
  * All UART low-level APIs are defined in hal/uart_ll.h.
  */
-    int err;
-
-    // Reset the rx fifo 
-    err = uart_ll_set_rxfifo_rst(&UART2, NONE);
-    if (err)
-        return ESP_ERR_NOT_SUPPORTED;
-
-    err = uart_ll_set_rxfifo_full_thr(&UART2, RX_FIFO_THRESHOLD);
-    if (err)
-        return ESP_ERR_NOT_SUPPORTED;
-
-    err = uart_ll_set_rx_tout(&UART2, RX_TIMEOUT_BIT_TIMES);
-    if (err)
-        return ESP_ERR_NOT_SUPPORTED;
-
-    err = uart_ll_clr_intsts_mask(&UART2, RX_IRQ_MASK);
-    if (err)
-        return ESP_ERR_NOT_SUPPORTED;
+    uart_ll_rxfifo_rst(&UART2);
+    uart_ll_set_rxfifo_full_thr(&UART2, RX_FIFO_THRESHOLD);
+    uart_ll_set_rx_tout(&UART2, RX_TIMEOUT_BIT_TIMES);
+    uart_ll_clr_intsts_mask(&UART2, UART_LL_INTR_MASK);
+    uart_ll_ena_intr_mask(&UART2, RX_IRQ_MASK);
     
     /**/
     return ESP_OK;

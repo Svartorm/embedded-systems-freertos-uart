@@ -129,14 +129,18 @@ void SE_UART_CreateTxAndApplicationTasks(void)
     BaseType_t app_created = pdFAIL;
 
     tx_created = xTaskCreatePinnedToCore(Sa_UART_TxTask, "uart_tx", UART_TX_STACK_BYTES,
-                                                   &tx_args, UART_TX_PRIORITY, NULL, UART_TX_CORE);
+                                            &tx_args, UART_TX_PRIORITY, NULL, 
+                                            UART_TX_CORE);
                          
     if (tx_created == pdPASS) {
-        app_created = pdFAIL;
+        ESP_LOGE(TAG, "Could not create TX task");
+        abort();
     }
 
-    app_created = xTaskCreatePinnedToCore(Sa_Application_Task, "application", APP_STACK_BYTES, NULL,
-                               APP_PRIORITY, NULL, APP_CORE) != pdPASS);
+    app_created = xTaskCreatePinnedToCore(Sa_Application_Task, "application", 
+                                            APP_STACK_BYTES, NULL,
+                                            APP_PRIORITY, NULL, 
+                                            APP_CORE);
     
     if (tx_created != pdPASS || app_created != pdPASS) {
         ESP_LOGE(TAG, "Could not create TX or application task");
