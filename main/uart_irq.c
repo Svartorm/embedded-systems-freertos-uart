@@ -12,6 +12,7 @@
 #include "esp_intr_alloc.h"
 #include "esp_log.h"
 #include "hal/uart_ll.h"
+#include "hal/uart_types.h"
 #include "soc/interrupts.h"
 #include "soc/uart_reg.h"
 
@@ -45,11 +46,27 @@ esp_err_t SE_UART2_Configure(void)
      * See main/app_config.h, driver/uart.h, hal/uart_types.h,
      * soc/clk_tree_defs.h and hal/uart_ll.h.
      */
-    esp_err_t error = ESP_ERR_NOT_SUPPORTED;
+
+    uart_config_t config = {
+        .baud_rate = UART_BAUD_RATE,
+        .data_bits = UART_DATA_8_BITS,
+        .parity = UART_PARITY_DISABLE,
+        .stop_bits = UART_STOP_BITS_1,
+        .flow_ctrl = UART_HW_FLOWCTRL_DISABLE,
+        .source_clk = SOC_MOD_CLK_APB,
+    };
+
+    esp_err_t error = uart_param_config(UART_NUM_2, &config);
     if (error != ESP_OK) {
         return error;
-    }
-    return ESP_ERR_NOT_SUPPORTED;
+    }  
+
+    uart_ll_disable_intr_mask(&UART2, UART_LL_INTR_MASK);
+    uart_ll_clr_intsts_mask(&UART2, UART_LL_INTR_MASK);
+
+    error = uart_set_pin(UART_NUM_2, UART_TX_GPIO, UART_RX_GPIO, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
+
+    return error;
 }
 
 /**
